@@ -1,0 +1,23 @@
+
+# Python virtual environment
+backend/venv/
+
+# Uploaded PDFs
+backend/uploads/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Node dependencies
+frontend/node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Build output
+frontend/dist/
+
+# IDE files
+.vscode/
