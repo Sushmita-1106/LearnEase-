@@ -21,3 +21,4 @@ frontend/dist/
 
 # IDE files
 .vscode/
+backend/extracted_text.txt
