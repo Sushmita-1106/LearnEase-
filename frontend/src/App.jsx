@@ -13,6 +13,8 @@ function App() {
   const [aiLoading, setAiLoading] = useState(false)
   const [aiError, setAiError] = useState('')
   const [listening, setListening] = useState(false)
+  const [fontSize, setFontSize] = useState(18)
+  const [lineSpacing, setLineSpacing] = useState(1.8)
 
   const sentences = extractedText
     ? extractedText.split(/(?<=[।.!?])\s+/).filter((s) => s.trim())
@@ -225,6 +227,22 @@ function App() {
         Stop
       </button>
 
+      <button onClick={() => setFontSize((size) => Math.max(14, size - 2))}>
+        A-
+      </button>
+
+      <button onClick={() => setFontSize((size) => Math.min(32, size + 2))}>
+        A+
+      </button>
+
+      <button onClick={() => setLineSpacing((s) => Math.max(1.2, Number((s - 0.2).toFixed(1))))}>
+        Spacing -
+      </button>
+
+      <button onClick={() => setLineSpacing((s) => Math.min(2.8, Number((s + 0.2).toFixed(1))))}>
+        Spacing +
+      </button>
+
       {loading && <p>Loading extracted text...</p>}
 
       {error && <p>{error}</p>}
@@ -234,7 +252,7 @@ function App() {
       )}
 
       {sentences.length > 0 && (
-        <div style={{ whiteSpace: 'pre-wrap' }}>
+        <div style={{ whiteSpace: 'pre-wrap', fontSize: `${fontSize}px`, lineHeight: lineSpacing }}>
           {sentences.map((sentence, index) => (
             <span
               key={index}
