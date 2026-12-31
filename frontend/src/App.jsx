@@ -7,6 +7,11 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [hasFetched, setHasFetched] = useState(false)
+  const [currentIndex, setCurrentIndex] = useState(-1)
+
+  const sentences = extractedText
+    ? extractedText.split(/(?<=[।.!?])\s+/).filter((s) => s.trim())
+    : []
 
   function handleUpload(){
     if (!selectedFile) {
@@ -62,6 +67,45 @@ function App() {
       })
   }
 
+  function speakSentence(index) {
+    if (index >= sentences.length) {
+      setCurrentIndex(-1)
+      return
+    }
+
+    setCurrentIndex(index)
+
+    const utterance = new SpeechSynthesisUtterance(sentences[index])
+    utterance.lang = 'hi-IN'
+    utterance.rate = 1
+
+    utterance.onend = () => {
+      speakSentence(index + 1)
+    }
+
+    window.speechSynthesis.speak(utterance)
+  }
+
+  function handleSpeak() {
+    if (sentences.length === 0) return
+
+    window.speechSynthesis.cancel()
+    speakSentence(0)
+  }
+
+  function handlePause() {
+    window.speechSynthesis.pause()
+  }
+
+  function handleResume() {
+    window.speechSynthesis.resume()
+  }
+
+  function handleStop() {
+    window.speechSynthesis.cancel()
+    setCurrentIndex(-1)
+  }
+
   return (
     <div>
       <h1>LearnEase</h1>
@@ -85,6 +129,22 @@ function App() {
         {loading ? 'Loading...' : 'Get Extracted Text'}
       </button>
 
+      <button onClick={handleSpeak} disabled={!extractedText}>
+        Listen
+      </button>
+
+      <button onClick={handlePause} disabled={!extractedText}>
+        Pause
+      </button>
+
+      <button onClick={handleResume} disabled={!extractedText}>
+        Resume
+      </button>
+
+      <button onClick={handleStop} disabled={!extractedText}>
+        Stop
+      </button>
+
       {loading && <p>Loading extracted text...</p>}
 
       {error && <p>{error}</p>}
@@ -93,8 +153,20 @@ function App() {
         <p>No extracted text found.</p>
       )}
 
-      {extractedText && (
-        <pre style={{ whiteSpace: 'pre-wrap' }}>{extractedText}</pre>
+      {sentences.length > 0 && (
+        <div style={{ whiteSpace: 'pre-wrap' }}>
+          {sentences.map((sentence, index) => (
+            <span
+              key={index}
+              style={{
+                backgroundColor: index === currentIndex ? 'yellow' : 'transparent',
+                color: index === currentIndex ? 'black' : 'inherit'
+              }}
+            >
+              {sentence}{' '}
+            </span>
+          ))}
+        </div>
       )}
     </div>
   )
