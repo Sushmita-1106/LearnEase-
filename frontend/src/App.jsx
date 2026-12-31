@@ -8,6 +8,11 @@ function App() {
   const [error, setError] = useState('')
   const [hasFetched, setHasFetched] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(-1)
+  const [question, setQuestion] = useState('')
+  const [aiAnswer, setAiAnswer] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState('')
+  const [listening, setListening] = useState(false)
 
   const sentences = extractedText
     ? extractedText.split(/(?<=[।.!?])\s+/).filter((s) => s.trim())
@@ -106,6 +111,81 @@ function App() {
     setCurrentIndex(-1)
   }
 
+  function speakText(text) {
+    if (!text) return
+    window.speechSynthesis.cancel()
+    setCurrentIndex(-1)
+
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'hi-IN'
+    utterance.rate = 1
+    window.speechSynthesis.speak(utterance)
+  }
+
+  function handleAskAI(customQuestion) {
+    const finalQuestion = (customQuestion ?? question).trim()
+    if (!finalQuestion) return
+
+    setAiLoading(true)
+    setAiError('')
+    setAiAnswer('')
+
+    fetch('http://127.0.0.1:8000/ask-ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: finalQuestion })
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Server error: ${response.status}`)
+        }
+        return response.json()
+      })
+      .then((data) => {
+        if (data.error) {
+          setAiError(data.error)
+          return
+        }
+        const answer = data.answer || ''
+        setAiAnswer(answer)
+        speakText(answer)
+      })
+      .catch((err) => {
+        setAiError('Failed to get answer from AI. Make sure the backend is running.')
+        console.log(err)
+      })
+      .finally(() => {
+        setAiLoading(false)
+      })
+  }
+
+  function handleVoiceInput() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      setAiError('Voice input is not supported in this browser. Try Chrome or Edge.')
+      return
+    }
+
+    setAiError('')
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'hi-IN'
+    recognition.interimResults = false
+
+    recognition.onstart = () => setListening(true)
+    recognition.onend = () => setListening(false)
+    recognition.onerror = (event) => {
+      setListening(false)
+      setAiError(`Voice error: ${event.error}`)
+    }
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript
+      setQuestion(transcript)
+      handleAskAI(transcript)
+    }
+
+    recognition.start()
+  }
+
   return (
     <div>
       <h1>LearnEase</h1>
@@ -166,6 +246,33 @@ function App() {
               {sentence}{' '}
             </span>
           ))}
+        </div>
+      )}
+
+      <hr />
+
+      <h2>Ask AI Doubt</h2>
+      <input
+        type="text"
+        placeholder="अपना सवाल लिखें या बोलें..."
+        value={question}
+        onChange={(event) => setQuestion(event.target.value)}
+      />
+      <button onClick={() => handleAskAI()} disabled={aiLoading || !question.trim()}>
+        {aiLoading ? 'Thinking...' : 'Ask AI'}
+      </button>
+      <button onClick={handleVoiceInput} disabled={listening || aiLoading}>
+        {listening ? 'Listening...' : 'Ask by Voice'}
+      </button>
+
+      {aiLoading && <p>Getting answer from AI...</p>}
+      {aiError && <p>{aiError}</p>}
+
+      {aiAnswer && (
+        <div>
+          <button onClick={() => speakText(aiAnswer)}>Read Answer Aloud</button>
+          <button onClick={handleStop}>Stop Voice</button>
+          <pre style={{ whiteSpace: 'pre-wrap' }}>{aiAnswer}</pre>
         </div>
       )}
     </div>
