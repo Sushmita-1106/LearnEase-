@@ -256,7 +256,12 @@ function App() {
           {sentences.map((sentence, index) => (
             <span
               key={index}
+              onClick={() => {
+                window.speechSynthesis.cancel()
+                speakSentence(index)
+              }}
               style={{
+                cursor: 'pointer',
                 backgroundColor: index === currentIndex ? 'yellow' : 'transparent',
                 color: index === currentIndex ? 'black' : 'inherit'
               }}
@@ -270,6 +275,26 @@ function App() {
       <hr />
 
       <h2>Ask AI Doubt</h2>
+      <div>
+        <button
+          onClick={() => handleAskAI('इस पाठ का 3 से 5 सरल बिंदुओं में हिंदी में सारांश दें।')}
+          disabled={aiLoading || !extractedText}
+        >
+          Summarize
+        </button>
+        <button
+          onClick={() => handleAskAI('इस पाठ को बहुत आसान और सरल हिंदी में समझाएं ताकि एक छोटा छात्र भी समझ सके।')}
+          disabled={aiLoading || !extractedText}
+        >
+          Simplify
+        </button>
+        <button
+          onClick={() => handleAskAI('इस पाठ के आधार पर 3 आसान अभ्यास प्रश्न हिंदी में बनाएं।')}
+          disabled={aiLoading || !extractedText}
+        >
+          Quiz Me
+        </button>
+      </div>
       <input
         type="text"
         placeholder="अपना सवाल लिखें या बोलें..."
